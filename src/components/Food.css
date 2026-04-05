@@ -14,15 +14,9 @@
   flex-wrap: wrap;
 }
 
-.search-form {
-  display: flex;
-  gap: 10px;
-  flex: 1;
-  min-width: 250px;
-}
-
 .search-input {
   flex: 1;
+  min-width: 250px;
   padding: 12px 16px;
   border: 2px solid #e0e0e0;
   border-radius: 8px;
@@ -34,23 +28,6 @@
   outline: none;
   border-color: #667eea;
   box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
-}
-
-.search-btn {
-  padding: 12px 24px;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  border: none;
-  border-radius: 8px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  white-space: nowrap;
-}
-
-.search-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
 }
 
 .cuisine-select {
@@ -81,10 +58,18 @@
   transition: all 0.3s ease;
 }
 
-.clear-btn:hover {
+.clear-btn:hover:not(:disabled) {
   background: #e8e8e8;
   border-color: #667eea;
   color: #667eea;
+}
+
+.clear-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  background: #f5f5f5;
+  border-color: #d0d0d0;
+  color: #999;
 }
 
 .filter-info {
@@ -243,117 +228,47 @@
   font-weight: 500;
 }
 
-.error-container {
+/* Error Bar - Inline at top */
+.error-bar {
   display: flex;
   align-items: center;
-  justify-content: center;
-  min-height: 60vh;
-  padding: 20px;
-}
-
-.error-content {
-  text-align: center;
-  background: #fff;
-  padding: 40px;
-  border-radius: 12px;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-  max-width: 500px;
-}
-
-.error-content h2 {
-  color: #e74c3c;
-  margin-bottom: 15px;
-  font-size: 24px;
-}
-
-.error-content p {
-  color: #666;
-  margin-bottom: 30px;
-  font-size: 16px;
-}
-
-.retry-btn {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-  color: white;
-  border: none;
-  padding: 12px 30px;
-  font-size: 16px;
-  border-radius: 6px;
-  cursor: pointer;
-  transition: all 0.3s ease;
-  font-weight: 600;
-}
-
-.retry-btn:hover {
-  transform: scale(1.05);
-  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
-}
-
-.retry-btn:active {
-  transform: scale(0.98);
-}
-
-.error-message {
-  text-align: center;
-  padding: 20px;
-  background: #ffe0e0;
+  justify-content: space-between;
+  padding: 12px 16px;
+  background: #ffebee;
   border-left: 4px solid #d32f2f;
-  border-radius: 4px;
-  margin: 20px 0;
-  color: #c00;
+  border-radius: 6px;
+  margin-bottom: 20px;
+  color: #c62828;
   font-weight: 500;
   animation: slideIn 0.3s ease-out;
+  gap: 15px;
 }
 
-.error-container {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 60vh;
-  padding: 20px;
+.error-bar span {
+  flex: 1;
+  font-size: 14px;
 }
 
-.error-content {
-  text-align: center;
-  background: #fff;
-  padding: 40px;
-  border-radius: 12px;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
-  max-width: 500px;
-}
-
-.error-content h2 {
-  color: #d32f2f;
-  margin-bottom: 15px;
-  font-size: 24px;
-}
-
-.error-content p {
-  color: #666;
-  margin-bottom: 30px;
-  font-size: 16px;
-  line-height: 1.6;
-}
-
-.retry-btn {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+.error-bar-retry {
+  background: #d32f2f;
   color: white;
   border: none;
-  padding: 12px 30px;
-  font-size: 16px;
-  border-radius: 6px;
+  padding: 6px 12px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
   transition: all 0.3s ease;
-  font-weight: 600;
+  white-space: nowrap;
 }
 
-.retry-btn:hover {
-  transform: scale(1.05);
-  box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+.error-bar-retry:hover {
+  background: #b71c1c;
+  transform: translateY(-1px);
 }
 
-.retry-btn:active {
-  transform: scale(0.98);
+.error-bar-retry:active {
+  transform: translateY(0);
 }
 .modal-overlay {
   position: fixed;
@@ -666,16 +581,7 @@
     flex-direction: column;
   }
 
-  .search-form {
-    flex-direction: column;
-    width: 100%;
-  }
-
   .search-input {
-    width: 100%;
-  }
-
-  .search-btn {
     width: 100%;
   }
 
@@ -686,6 +592,16 @@
 
   .clear-btn {
     width: 100%;
+  }
+
+  .error-bar {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .error-bar-retry {
+    width: 100%;
+    text-align: center;
   }
 
   .food-image {
@@ -717,17 +633,7 @@
     gap: 10px;
   }
 
-  .search-form {
-    flex-direction: column;
-    width: 100%;
-  }
-
   .search-input {
-    width: 100%;
-    font-size: 14px;
-  }
-
-  .search-btn {
     width: 100%;
     font-size: 14px;
   }

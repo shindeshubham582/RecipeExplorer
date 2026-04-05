@@ -17,6 +17,7 @@ const Food = () => {
 
   // Create a cache to store fetched data
   const cacheRef = React.useRef({});
+  const debounceTimer = React.useRef(null);
 
   // Fetch available cuisines on component mount
   useEffect(() => {
@@ -116,15 +117,42 @@ const Food = () => {
     fetchFood();
   }, [isLoading, page, searchQuery, selectedCuisine]);
 
-  // Handle search submission
-  const handleSearch = (e) => {
-    e.preventDefault();
-    if (searchQuery.trim()) {
-      updateFoodList([]);
-      setPage(1);
-      setIsLoading(true);
+  // Debounced search handler
+  useEffect(() => {
+    // Clear previous timeout
+    if (debounceTimer.current) {
+      clearTimeout(debounceTimer.current);
     }
-  };
+
+    // If search is cleared, don't trigger search
+    if (!searchQuery.trim() && selectedCuisine === "") {
+      return;
+    }
+
+    // Set new timeout for debounced search
+    debounceTimer.current = setTimeout(() => {
+      if (searchQuery.trim()) {
+        updateFoodList([]);
+        setPage(1);
+        setIsLoading(true);
+      }
+    }, 500); // 500ms debounce delay
+
+    return () => {
+      if (debounceTimer.current) {
+        clearTimeout(debounceTimer.current);
+      }
+    };
+  }, [searchQuery]);
+
+  // Clear debounce timer on unmount
+  useEffect(() => {
+    return () => {
+      if (debounceTimer.current) {
+        clearTimeout(debounceTimer.current);
+      }
+    };
+  }, []);
 
   // Handle cuisine filter change
   const handleCuisineChange = (e) => {
@@ -222,21 +250,6 @@ const Food = () => {
     setIsLoading(true);
   };
 
-  // Show error screen only if we have no results
-  if (foodList.length === 0 && hasError && !isLoading) {
-    return (
-      <div className="error-container">
-        <div className="error-content">
-          <h2>⚠️ Oops! Something went wrong</h2>
-          <p>{hasError}</p>
-          <button className="retry-btn" onClick={handleRetry}>
-            Try Again
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   // Show empty state if search/filter has no results
   const showEmptyState = (searchQuery || selectedCuisine) && foodList.length === 0 && !isLoading;
 
@@ -244,17 +257,14 @@ const Food = () => {
     <div className="food-container">
       {/* Search and Filter Section */}
       <div className="search-filter-section">
-        <form onSubmit={handleSearch} className="search-form">
-          <input
-            type="text"
-            placeholder="Search for recipes... (Press / to focus)"
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="search-input"
-            aria-label="Search for recipes"
-          />
-          <button type="submit" className="search-btn" aria-label="Search">🔍 Search</button>
-        </form>
+        <input
+          type="text"
+          placeholder="Search for recipes... (Press / to focus, or just type)"
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="search-input"
+          aria-label="Search for recipes"
+        />
 
         <select 
           value={selectedCuisine} 
@@ -270,15 +280,14 @@ const Food = () => {
           ))}
         </select>
 
-        {(searchQuery || selectedCuisine) && (
-          <button 
-            onClick={clearFilters} 
-            className="clear-btn"
-            aria-label="Clear all filters"
-          >
-            ✕ Clear Filters
-          </button>
-        )}
+        <button 
+          onClick={clearFilters} 
+          className="clear-btn"
+          aria-label="Clear all filters"
+          disabled={!searchQuery.trim() && selectedCuisine === ""}
+        >
+          ✕ Clear Filters
+        </button>
       </div>
 
       {/* Results info */}
@@ -291,10 +300,18 @@ const Food = () => {
         </div>
       )}
 
+      {/* Error Bar */}
+      {hasError && (
+        <div className="error-bar">
+          <span>⚠️ {hasError}</span>
+          <button onClick={handleRetry} className="error-bar-retry">Retry</button>
+        </div>
+      )}
+
       {/* Keyboard Shortcuts Hint */}
       {foodList.length > 0 && (
         <div className="keyboard-hints">
-          <small>💡 Tip: Press <kbd>/</kbd> to search, <kbd>Esc</kbd> to close modal</small>
+          <small>💡 Tip: Just type to search (real-time with 500ms delay), <kbd>/</kbd> to focus, <kbd>Esc</kbd> to close modal</small>
         </div>
       )}
 
