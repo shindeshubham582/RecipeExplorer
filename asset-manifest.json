@@ -1,0 +1,20 @@
+{
+  "files": {
+    "main.css": "/RecipeExplorer/static/css/main.43ac2b00.chunk.css",
+    "main.js": "/RecipeExplorer/static/js/main.a3b43f0e.chunk.js",
+    "main.js.map": "/RecipeExplorer/static/js/main.a3b43f0e.chunk.js.map",
+    "runtime-main.js": "/RecipeExplorer/static/js/runtime-main.5806e07b.js",
+    "runtime-main.js.map": "/RecipeExplorer/static/js/runtime-main.5806e07b.js.map",
+    "static/js/2.ef01368e.chunk.js": "/RecipeExplorer/static/js/2.ef01368e.chunk.js",
+    "static/js/2.ef01368e.chunk.js.map": "/RecipeExplorer/static/js/2.ef01368e.chunk.js.map",
+    "index.html": "/RecipeExplorer/index.html",
+    "static/css/main.43ac2b00.chunk.css.map": "/RecipeExplorer/static/css/main.43ac2b00.chunk.css.map",
+    "static/js/2.ef01368e.chunk.js.LICENSE.txt": "/RecipeExplorer/static/js/2.ef01368e.chunk.js.LICENSE.txt"
+  },
+  "entrypoints": [
+    "static/js/runtime-main.5806e07b.js",
+    "static/js/2.ef01368e.chunk.js",
+    "static/css/main.43ac2b00.chunk.css",
+    "static/js/main.a3b43f0e.chunk.js"
+  ]
+}
