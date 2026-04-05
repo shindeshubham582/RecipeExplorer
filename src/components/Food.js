@@ -336,6 +336,20 @@ const Food = () => {
       )}
 
       <div className="food-grid">
+        {/* Show skeletons while loading */}
+        {isLoading && foodList.length === 0 && (
+          Array.from({ length: itemsPerPage }).map((_, idx) => (
+            <div key={`skeleton-${idx}`} className="food-card skeleton-card">
+              <div className="food-image skeleton-image"></div>
+              <div className="food-info">
+                <div className="skeleton-title"></div>
+                <div className="skeleton-category"></div>
+              </div>
+            </div>
+          ))
+        )}
+
+        {/* Show actual food cards */}
         {foodList.map((food) => (
           <div 
             key={food.id} 
