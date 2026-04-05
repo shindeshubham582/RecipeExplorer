@@ -87,8 +87,18 @@ const Food = () => {
           meals = cacheRef.current[startLetter];
         }
 
+        // Don't throw error for empty results - just show empty state
+        // Only throw actual API errors
         if (!meals || meals.length === 0) {
-          throw new Error(searchQuery ? "No meals found for your search" : "No more meals available");
+          // For search/filter, show empty list. For infinite scroll, stop loading
+          if (searchQuery || selectedCuisine) {
+            updateFoodList([]);
+            setIsLoading(false);
+            return;
+          }
+          // For infinite scroll, we've reached end of data
+          setIsLoading(false);
+          return;
         }
 
         // Calculate pagination
@@ -110,7 +120,10 @@ const Food = () => {
         }
       } catch (error) {
         setIsLoading(false);
-        setHasError(error.message);
+        // Only set error for actual API/network errors, not for empty results
+        if (error.message && !error.message.includes("No meals found")) {
+          setHasError(error.message);
+        }
       }
     };
     
@@ -143,7 +156,7 @@ const Food = () => {
         clearTimeout(debounceTimer.current);
       }
     };
-  }, [searchQuery]);
+  }, [searchQuery, selectedCuisine]);
 
   // Clear debounce timer on unmount
   useEffect(() => {
@@ -250,6 +263,10 @@ const Food = () => {
     setIsLoading(true);
   };
 
+  const closeError = () => {
+    setHasError(false);
+  };
+
   // Show empty state if search/filter has no results
   const showEmptyState = (searchQuery || selectedCuisine) && foodList.length === 0 && !isLoading;
 
@@ -304,7 +321,10 @@ const Food = () => {
       {hasError && (
         <div className="error-bar">
           <span>⚠️ {hasError}</span>
-          <button onClick={handleRetry} className="error-bar-retry">Retry</button>
+          <div className="error-bar-actions">
+            <button onClick={handleRetry} className="error-bar-retry">Retry</button>
+            <button onClick={closeError} className="error-bar-close" aria-label="Close error">✕</button>
+          </div>
         </div>
       )}
 
