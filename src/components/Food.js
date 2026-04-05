@@ -9,64 +9,93 @@ const Food = () => {
   const [selectedFood, setSelectedFood] = useState(null);
   const [mealDetails, setMealDetails] = useState(null);
   const [detailsLoading, setDetailsLoading] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCuisine, setSelectedCuisine] = useState("");
+  const [cuisines, setCuisines] = useState([]);
   const windowOffset = 300;
   const itemsPerPage = 20;
 
   // Create a cache to store fetched data
   const cacheRef = React.useRef({});
 
+  // Fetch available cuisines on component mount
+  useEffect(() => {
+    const fetchCuisines = async () => {
+      try {
+        const response = await fetch(
+          "https://www.themealdb.com/api/json/v1/1/list.php?c=list"
+        );
+        const data = await response.json();
+        if (data.meals) {
+          const cuisineList = data.meals.map(item => item.strCategory);
+          setCuisines(cuisineList);
+        }
+      } catch (error) {
+        console.error("Error fetching cuisines:", error);
+      }
+    };
+    fetchCuisines();
+  }, []);
+
   useEffect(() => {
     if (!isLoading) return;
     
     const fetchFood = async () => {
       try {
-        // Use letters a-z to fetch different meals from TheMealDB
-        // This gives us access to a large dataset
-        const letters = 'abcdefghijklmnopqrstuvwxyz';
-        const startLetter = letters[(page - 1) % letters.length];
-        
-        // Check if we've already fetched this letter
-        if (!cacheRef.current[startLetter]) {
+        let meals = [];
+
+        // If search query is active
+        if (searchQuery.trim()) {
           const response = await fetch(
-            `https://www.themealdb.com/api/json/v1/1/search.php?f=${startLetter}`
+            `https://www.themealdb.com/api/json/v1/1/search.php?s=${searchQuery}`
           );
-          
-          if (!response.ok) {
-            throw new Error("Failed to fetch meals from API");
-          }
-          
           const data = await response.json();
-          cacheRef.current[startLetter] = data.meals || [];
+          meals = data.meals || [];
+        } 
+        // If cuisine filter is selected
+        else if (selectedCuisine) {
+          const response = await fetch(
+            `https://www.themealdb.com/api/json/v1/1/filter.php?c=${selectedCuisine}`
+          );
+          const data = await response.json();
+          meals = data.meals || [];
+        }
+        // Default: Use letters a-z for infinite scroll
+        else {
+          const letters = 'abcdefghijklmnopqrstuvwxyz';
+          const startLetter = letters[(page - 1) % letters.length];
+          
+          if (!cacheRef.current[startLetter]) {
+            const response = await fetch(
+              `https://www.themealdb.com/api/json/v1/1/search.php?f=${startLetter}`
+            );
+            const data = await response.json();
+            cacheRef.current[startLetter] = data.meals || [];
+          }
+          meals = cacheRef.current[startLetter];
         }
 
-        const meals = cacheRef.current[startLetter];
-        
         if (!meals || meals.length === 0) {
-          throw new Error("No more meals available");
+          throw new Error(searchQuery ? "No meals found for your search" : "No more meals available");
         }
 
         // Calculate pagination
-        const startIdx = ((page - 1) % meals.length);
-        const newMeals = [];
-        
-        for (let i = 0; i < itemsPerPage && startIdx + i < meals.length; i++) {
-          const meal = meals[startIdx + i];
-          newMeals.push({
-            id: meal.idMeal,
-            name: meal.strMeal,
-            category: meal.strCategory || "Food",
-            image: meal.strMealThumb,
-            isDirect: true // Flag to show this is direct meal data
-          });
-        }
+        const startIdx = searchQuery || selectedCuisine ? 0 : ((page - 1) % meals.length);
+        const endIdx = startIdx + itemsPerPage;
+        const newMeals = meals.slice(startIdx, endIdx);
 
-        if (newMeals.length === 0) {
-          throw new Error("No more items to load");
-        }
+        updateFoodList((prevList) => {
+          // For search/filter, replace list. For infinite scroll, append
+          if (searchQuery || selectedCuisine) {
+            return newMeals;
+          }
+          return [...prevList, ...newMeals];
+        });
 
-        updateFoodList((prevList) => [...prevList, ...newMeals]);
         setIsLoading(false);
-        setPage(prev => prev + 1);
+        if (!searchQuery && !selectedCuisine) {
+          setPage(prev => prev + 1);
+        }
       } catch (error) {
         setIsLoading(false);
         setHasError(error.message);
@@ -74,9 +103,38 @@ const Food = () => {
     };
     
     fetchFood();
-  }, [isLoading, page]);
+  }, [isLoading, page, searchQuery, selectedCuisine]);
 
-  // Fetch detailed meal information when a meal is selected
+  // Handle search submission
+  const handleSearch = (e) => {
+    e.preventDefault();
+    if (searchQuery.trim()) {
+      updateFoodList([]);
+      setPage(1);
+      setIsLoading(true);
+    }
+  };
+
+  // Handle cuisine filter change
+  const handleCuisineChange = (e) => {
+    const cuisine = e.target.value;
+    setSelectedCuisine(cuisine);
+    setSearchQuery(""); // Clear search when filtering by cuisine
+    updateFoodList([]);
+    setPage(1);
+    setIsLoading(true);
+  };
+
+  // Clear filters
+  const clearFilters = () => {
+    setSearchQuery("");
+    setSelectedCuisine("");
+    updateFoodList([]);
+    setPage(1);
+    setIsLoading(true);
+  };
+
+  // Handle food item click
   const handleFoodClick = async (food) => {
     setSelectedFood(food);
     setDetailsLoading(true);
@@ -110,6 +168,23 @@ const Food = () => {
     return ingredients;
   };
 
+  // Keyboard shortcuts and back-to-top
+  useEffect(() => {
+    const handleKeyPress = (e) => {
+      if (e.key === "Escape" && selectedFood) {
+        setSelectedFood(null);
+      }
+      if (e.key === "/" && !selectedFood) {
+        e.preventDefault();
+        const searchInput = document.querySelector(".search-input");
+        if (searchInput) searchInput.focus();
+      }
+    };
+    window.addEventListener("keydown", handleKeyPress);
+    return () => window.removeEventListener("keydown", handleKeyPress);
+  }, [selectedFood]);
+
+  // Infinite scroll
   useEffect(() => {
     const handleScroll = () => {
       if (
@@ -126,11 +201,17 @@ const Food = () => {
     return () => window.removeEventListener("scroll", handleScroll);
   }, [isLoading, hasError]);
 
+  // Back to top functionality
+  const scrollToTop = () => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const handleRetry = () => {
     setHasError(false);
     setIsLoading(true);
   };
 
+  // Show error screen only if we have no results
   if (foodList.length === 0 && hasError && !isLoading) {
     return (
       <div className="error-container">
@@ -145,14 +226,80 @@ const Food = () => {
     );
   }
 
+  // Show empty state if search/filter has no results
+  const showEmptyState = (searchQuery || selectedCuisine) && foodList.length === 0 && !isLoading;
+
   return (
     <div className="food-container">
+      {/* Search and Filter Section */}
+      <div className="search-filter-section">
+        <form onSubmit={handleSearch} className="search-form">
+          <input
+            type="text"
+            placeholder="Search for recipes... (Press / to focus)"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="search-input"
+            aria-label="Search for recipes"
+          />
+          <button type="submit" className="search-btn" aria-label="Search">🔍 Search</button>
+        </form>
+
+        <select 
+          value={selectedCuisine} 
+          onChange={handleCuisineChange}
+          className="cuisine-select"
+          aria-label="Filter by cuisine"
+        >
+          <option value="">All Cuisines</option>
+          {cuisines.map((cuisine) => (
+            <option key={cuisine} value={cuisine}>
+              {cuisine}
+            </option>
+          ))}
+        </select>
+
+        {(searchQuery || selectedCuisine) && (
+          <button 
+            onClick={clearFilters} 
+            className="clear-btn"
+            aria-label="Clear all filters"
+          >
+            ✕ Clear Filters
+          </button>
+        )}
+      </div>
+
+      {/* Results info */}
+      {(searchQuery || selectedCuisine) && (
+        <div className="filter-info">
+          {searchQuery 
+            ? `📍 Search results for: "${searchQuery}" (${foodList.length} found)`
+            : `🍽️ Showing ${selectedCuisine} cuisine (${foodList.length} found)`
+          }
+        </div>
+      )}
+
+      {/* Keyboard Shortcuts Hint */}
+      {foodList.length > 0 && (
+        <div className="keyboard-hints">
+          <small>💡 Tip: Press <kbd>/</kbd> to search, <kbd>Esc</kbd> to close modal</small>
+        </div>
+      )}
+
       <div className="food-grid">
         {foodList.map((food) => (
           <div 
             key={food.id} 
             className="food-card"
             onClick={() => handleFoodClick(food)}
+            role="button"
+            tabIndex={0}
+            onKeyPress={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                handleFoodClick(food);
+              }
+            }}
           >
             <div className="food-image">
               {food.isDirect ? (
@@ -169,6 +316,23 @@ const Food = () => {
         ))}
       </div>
 
+      {/* Empty State */}
+      {showEmptyState && (
+        <div className="empty-state">
+          <div className="empty-state-icon">🔍</div>
+          <h3>No recipes found</h3>
+          <p>
+            {searchQuery 
+              ? `No recipes found for "${searchQuery}". Try another search!`
+              : `No recipes found for ${selectedCuisine} cuisine. Try a different cuisine!`
+            }
+          </p>
+          <button onClick={clearFilters} className="search-btn">
+            Clear Filters & Browse All
+          </button>
+        </div>
+      )}
+
       {/* Modal */}
       {selectedFood && (
         <div className="modal-overlay" onClick={() => setSelectedFood(null)}>
@@ -176,6 +340,8 @@ const Food = () => {
             <button 
               className="modal-close"
               onClick={() => setSelectedFood(null)}
+              aria-label="Close recipe details"
+              title="Close (Press Esc)"
             >
               ✕
             </button>
@@ -276,14 +442,29 @@ const Food = () => {
       {isLoading && (
         <div className="loading-container">
           <div className="spinner"></div>
-          <p>Loading delicious food items...</p>
+          <p>
+            {foodList.length === 0 
+              ? "🌍 Discovering delicious recipes..."
+              : "📚 Loading more recipes..."}
+          </p>
         </div>
       )}
 
       {hasError && foodList.length > 0 && (
         <div className="error-message">
-          <p>{hasError}</p>
+          <p>⚠️ {hasError}</p>
         </div>
+      )}
+
+      {/* Back to Top Button */}
+      {foodList.length > 0 && (
+        <button 
+          className="back-to-top" 
+          onClick={scrollToTop}
+          title="Back to top (press Ctrl+Home)"
+        >
+          ↑
+        </button>
       )}
     </div>
   );
