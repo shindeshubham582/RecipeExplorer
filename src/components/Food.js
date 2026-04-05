@@ -37,6 +37,17 @@ const Food = () => {
     fetchCuisines();
   }, []);
 
+  // Transform meal data to standard format
+  const transformMealForDisplay = (meal) => {
+    return {
+      id: meal.idMeal,
+      name: meal.strMeal,
+      category: meal.strCategory || meal.strArea || "Food",
+      image: meal.strMealThumb,
+      isDirect: true
+    };
+  };
+
   useEffect(() => {
     if (!isLoading) return;
     
@@ -50,7 +61,7 @@ const Food = () => {
             `https://www.themealdb.com/api/json/v1/1/search.php?s=${searchQuery}`
           );
           const data = await response.json();
-          meals = data.meals || [];
+          meals = (data.meals || []).map(transformMealForDisplay);
         } 
         // If cuisine filter is selected
         else if (selectedCuisine) {
@@ -58,7 +69,7 @@ const Food = () => {
             `https://www.themealdb.com/api/json/v1/1/filter.php?c=${selectedCuisine}`
           );
           const data = await response.json();
-          meals = data.meals || [];
+          meals = (data.meals || []).map(transformMealForDisplay);
         }
         // Default: Use letters a-z for infinite scroll
         else {
@@ -70,7 +81,7 @@ const Food = () => {
               `https://www.themealdb.com/api/json/v1/1/search.php?f=${startLetter}`
             );
             const data = await response.json();
-            cacheRef.current[startLetter] = data.meals || [];
+            cacheRef.current[startLetter] = (data.meals || []).map(transformMealForDisplay);
           }
           meals = cacheRef.current[startLetter];
         }
@@ -347,7 +358,23 @@ const Food = () => {
             </button>
             <div className="modal-image">
               {selectedFood.isDirect ? (
-                <img src={selectedFood.image} alt={selectedFood.name} />
+                <>
+                  <img 
+                    src={selectedFood.image} 
+                    alt={selectedFood.name}
+                    onError={(e) => {
+                      e.target.style.display = 'none';
+                      const placeholder = e.target.parentElement?.querySelector('.error-placeholder');
+                      if (placeholder) placeholder.style.display = 'flex';
+                    }}
+                  />
+                  <div 
+                    className="error-placeholder"
+                    style={{ display: 'none' }}
+                  >
+                    🍽️
+                  </div>
+                </>
               ) : (
                 <div style={{ fontSize: "100px" }}>{selectedFood.image}</div>
               )}
@@ -359,13 +386,13 @@ const Food = () => {
               </p>
 
               {detailsLoading ? (
-                <p style={{ textAlign: "center", color: "#667eea" }}>Loading details...</p>
+                <p style={{ textAlign: "center", color: "#667eea" }}>⏳ Loading recipe details...</p>
               ) : mealDetails ? (
                 <>
                   {/* Area & Cuisine */}
                   <div className="meal-info-section">
                     <h4>🌍 Origin</h4>
-                    <p>{mealDetails.strArea}</p>
+                    <p>{mealDetails.strArea || "Unknown"}</p>
                   </div>
 
                   {/* Tags */}
@@ -386,16 +413,20 @@ const Food = () => {
                   <div className="meal-info-section">
                     <h4>📝 Ingredients</h4>
                     <div className="ingredients-list">
-                      {getIngredients(mealDetails).map((item, idx) => (
-                        <div key={idx} className="ingredient-item">
-                          <span className="ingredient-name">
-                            {item.ingredient}
-                          </span>
-                          <span className="ingredient-measure">
-                            {item.measure}
-                          </span>
-                        </div>
-                      ))}
+                      {getIngredients(mealDetails).length > 0 ? (
+                        getIngredients(mealDetails).map((item, idx) => (
+                          <div key={idx} className="ingredient-item">
+                            <span className="ingredient-name">
+                              {item.ingredient}
+                            </span>
+                            <span className="ingredient-measure">
+                              {item.measure || "as needed"}
+                            </span>
+                          </div>
+                        ))
+                      ) : (
+                        <p style={{ color: "#999" }}>No ingredients information available</p>
+                      )}
                     </div>
                   </div>
 
@@ -403,7 +434,7 @@ const Food = () => {
                   <div className="meal-info-section">
                     <h4>👨‍🍳 Instructions</h4>
                     <p className="instructions-text">
-                      {mealDetails.strInstructions}
+                      {mealDetails.strInstructions || "No instructions available"}
                     </p>
                   </div>
 
@@ -432,7 +463,25 @@ const Food = () => {
                   </div>
                 </>
               ) : (
-                <p>Unable to load details</p>
+                <div style={{ padding: "20px", backgroundColor: "#ffe0e0", borderRadius: "8px", color: "#d32f2f", textAlign: "center" }}>
+                  <p>❌ Unable to load recipe details. Please try again.</p>
+                  <button 
+                    onClick={() => {
+                      if (selectedFood) handleFoodClick(selectedFood);
+                    }}
+                    style={{
+                      marginTop: "10px",
+                      padding: "8px 16px",
+                      backgroundColor: "#667eea",
+                      color: "white",
+                      border: "none",
+                      borderRadius: "4px",
+                      cursor: "pointer"
+                    }}
+                  >
+                    Retry
+                  </button>
+                </div>
               )}
             </div>
           </div>
